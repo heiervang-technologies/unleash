@@ -209,7 +209,12 @@ impl VersionManager {
 
     pub(super) fn extract_checksum_from_manifest(manifest: &str, platform: &str) -> Option<String> {
         let json: serde_json::Value = serde_json::from_str(manifest).ok()?;
-        json.get(platform)?
+        // Claude Code manifests nest per-platform entries under "platforms"
+        // ({"version":..,"platforms":{"linux-x64":{"checksum":..}}}). Fall back
+        // to a top-level key for flat manifests.
+        json.get("platforms")
+            .and_then(|p| p.get(platform))
+            .or_else(|| json.get(platform))?
             .get("checksum")?
             .as_str()
             .filter(|s| s.len() == 64 && s.chars().all(|c| c.is_ascii_hexdigit()))

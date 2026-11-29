@@ -545,3 +545,31 @@ fn bench_parallel_vs_sequential_version_fetch() {
         sequential_time.as_secs_f64() / parallel_time.as_secs_f64().max(0.001)
     );
 }
+
+#[test]
+fn extract_checksum_reads_nested_platforms_manifest() {
+    // Shape of the real Claude Code GCS manifest.json.
+    let sum = "a".repeat(64);
+    let manifest = format!(
+        r#"{{"version":"2.1.332","platforms":{{"linux-x64":{{"binary":"claude","checksum":"{}","size":1}}}}}}"#,
+        sum
+    );
+    assert_eq!(
+        VersionManager::extract_checksum_from_manifest(&manifest, "linux-x64"),
+        Some(sum)
+    );
+    assert_eq!(
+        VersionManager::extract_checksum_from_manifest(&manifest, "darwin-arm64"),
+        None
+    );
+}
+
+#[test]
+fn extract_checksum_still_reads_flat_manifest() {
+    let sum = "b".repeat(64);
+    let manifest = format!(r#"{{"linux-x64":{{"checksum":"{}"}}}}"#, sum);
+    assert_eq!(
+        VersionManager::extract_checksum_from_manifest(&manifest, "linux-x64"),
+        Some(sum)
+    );
+}
